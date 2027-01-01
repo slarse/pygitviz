@@ -252,7 +252,7 @@ def _add_parents_and_tree(commit, git_objects, git_root):
 
 def _add_children(tree, git_objects, git_root):
     """Add children to a tree git object."""
-    for line in cat_file(tree.sha, git_root, CatFileOption.PRETTY).split("\n"):
+    for line in cat_file(tree.sha, git_root, CatFileOption.PRETTY).splitlines():
         *_, sha, name = line.strip().split()
         child = git_objects[sha]
         tree.add_child(name, child)
