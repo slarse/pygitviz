@@ -1,6 +1,7 @@
 import collections
 import pathlib
 import shutil
+import subprocess
 
 import pytest
 
@@ -41,3 +42,24 @@ def test_git_to_dot_produces_empty_graph_for_non_existing_git_dir(tmp_path):
     graph = graphviz.git_to_dot(non_existing_dir)
 
     assert graph == 'digraph G {}'
+
+
+def test_git_to_dot_handles_empty_initial_commit(tmp_path):
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(
+        [
+            "git", "-c", "user.name=Test", "-c", "user.email=test@example.org",
+            "commit", "--no-gpg-sign", "--allow-empty", "-m", "Empty commit",
+        ],
+        cwd=tmp_path,
+        check=True,
+    )
+    commit, tree = subprocess.check_output(
+        ["git", "rev-parse", "HEAD", "HEAD^{tree}"], cwd=tmp_path, text=True
+    ).splitlines()
+
+    graph = graphviz.git_to_dot(tmp_path / ".git")
+
+    assert f'"{commit[:7]}" -> "{tree[:7]}"' in graph
+    assert f'"{tree[:7]}" [label="tree' in graph
+    assert 'label="blob' not in graph
